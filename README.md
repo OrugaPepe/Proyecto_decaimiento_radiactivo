@@ -13,7 +13,7 @@ Estructura del proyecto
 - "resultados/": archivos con los resultados numéricos.
 - "figuras/": gráficas generadas en formatos PNG y PDF.
 - "informe/": informe científico en LaTeX y PDF.
-- "poster/": póster científico final.
+- "Poster/": póster científico final.
 
 Requisitos
 
