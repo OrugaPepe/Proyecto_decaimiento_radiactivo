@@ -1,0 +1,1533 @@
+\documentclass[onecolumn, journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,english]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{authblk}
+\usepackage{blindtext}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{circuitikz}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{caption}
+\captionsetup[longtable]{name=Cuadro}
+\captionsetup[table]{name=Cuadro}
+
+% ---- Título coherente con el contenido (decaimiento radiactivo) ----
+% Si prefieres mantener el título de Faraday/transformador,
+% reemplaza la línea del \title por la original y ajusta el cuerpo.
+
+\title{\includegraphics[width=5cm]{logo_U_Articulos.png} \\
+
+    Decaimiento Radiactivo}
+
+% ---- Autores: se corrige el índice [4] huérfano ----
+\author[1]{O. P. Quelal}
+\author[2]{M. F. Rosero}
+\affil[1]{Departamento de Física, Universidad de Nariño}
+\affil[2]{Herramientas Informaticas 2}
+\date{octubre 9 de 2026}
+
+\begin{document}
+
+\selectlanguage{spanish}
+\maketitle
+
+% ---- Abstract correctamente cerrado y sin \section dentro ----
+\begin{abstract}
+En este trabajo se desarrolla una simulación computacional del decaimiento
+radiactivo mediante el método de Monte Carlo, implementada en Python. Se
+estudia la evolución temporal de poblaciones de núcleos, las fluctuaciones
+estadísticas asociadas a muestras finitas, el error introducido por la
+discretización temporal y la evolución de cadenas de desintegración
+padre--hijo para los sistemas $^{99}\mathrm{Mo}/^{99\mathrm{m}}\mathrm{Tc}$,
+$^{90}\mathrm{Sr}/^{90}\mathrm{Y}$ y
+$^{131\mathrm{m}}\mathrm{Te}/^{131}\mathrm{Te}$. Los resultados numéricos
+se comparan con las predicciones analíticas de la ley exponencial y de las
+ecuaciones de Bateman.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introducción}
+\subsection{Contexto y motivación}
+La desintegración radiactiva es un fenómeno físico de naturaleza
+probabilística en el que los núcleos atómicos inestables se transforman
+espontáneamente en otros núcleos mediante la emisión de partículas o
+radiación. Aunque no es posible determinar con exactitud el instante
+en que se desintegrará un núcleo individual, el comportamiento de un
+conjunto suficientemente grande de núcleos puede describirse mediante
+leyes estadísticas bien definidas.
+
+La evolución temporal de una muestra radiactiva se caracteriza
+mediante la ley exponencial de decaimiento, cuya expresión relaciona
+el número de núcleos que permanecen sin desintegrarse con el tiempo.
+Este comportamiento permite introducir conceptos fundamentales como
+la constante de desintegración, la vida media y la actividad
+radiactiva. Sin embargo, cuando se estudian muestras finitas, las
+fluctuaciones estadísticas adquieren importancia y producen
+diferencias entre el comportamiento observado y el valor esperado
+teóricamente.
+
+En este contexto, el método de Monte Carlo constituye una herramienta
+computacional apropiada para estudiar procesos aleatorios mediante
+la generación de números pseudoaleatorios y la realización de
+experimentos numéricos. Su aplicación al decaimiento radiactivo
+permite simular la evolución de poblaciones de núcleos, analizar
+las fluctuaciones estadísticas y comparar los resultados obtenidos
+numéricamente con las predicciones del modelo teórico.
+
+En este proyecto se desarrolla una simulación computacional del
+decaimiento radiactivo utilizando el lenguaje de programación
+Python. Inicialmente, se estudia el comportamiento de muestras con
+diferentes cantidades de núcleos, con el propósito de analizar la
+evolución temporal del número de núcleos supervivientes y sus
+fluctuaciones estadísticas. Posteriormente, se examina la influencia
+del tamaño del paso temporal en la aproximación numérica de la
+probabilidad de desintegración.
+
+Finalmente, se implementan modelos de cadenas de desintegración radiactiva
+$\text{N}_1 \to \text{N}_2$ para tres sistemas:
+$^{99}\text{Mo}/^{99\text{m}}\text{Tc}$, $^{90}\text{Sr}/^{90}\text{Y}$ y
+$^{131\text{m}}\text{Te}/^{131}\text{Te}$, descritos mediante:
+\[
+\frac{dN_1}{dt} = -\lambda_1 N_1, \qquad
+\frac{dN_2}{dt} = b\,\lambda_1 N_1 - \lambda_2 N_2,
+\]
+donde $\lambda_k = \frac{\ln 2}{T_{1/2,k}}$ y $b$ es la fracción de
+ramificación hacia el núcleo hijo. A partir de este modelo se busca
+comparar las actividades teóricas y simuladas, e identificar las
+condiciones bajo las cuales pueden presentarse estados de equilibrio
+radiactivo.
+
+De esta manera, el proyecto busca relacionar los fundamentos físicos
+y estadísticos del decaimiento radiactivo con herramientas de
+simulación computacional, evaluando tanto la validez de los modelos
+teóricos como las limitaciones propias de los métodos numéricos
+utilizados.
+
+\section{Objetivos}
+\subsection{Objetivo general}
+
+Estudiar el fenómeno de la desintegración radiactiva mediante
+simulaciones computacionales basadas en el método de Monte Carlo,
+analizando su comportamiento estadístico, los efectos de la
+discretización temporal y la evolución de cadenas de
+desintegración, mediante la comparación de los resultados
+numéricos con las predicciones teóricas.
+
+\subsection{Objetivos específicos}
+
+\begin{enumerate}
+
+    \item Simular el decaimiento de núcleos individuales y
+    comparar los resultados obtenidos mediante Monte Carlo
+    con la ley exponencial de decaimiento radiactivo:
+
+    \[
+        N(t)=N_0 e^{-\lambda t}.
+    \]
+
+    \item Estudiar las fluctuaciones estadísticas del proceso
+    de desintegración, analizando las diferencias entre los
+    resultados de las simulaciones Monte Carlo y los valores
+    esperados teóricamente.
+
+    \item Evaluar el error introducido por la discretización
+    temporal ingenua, basada en la aproximación de la
+    probabilidad de desintegración:
+
+    \[
+        p=\lambda \Delta t.
+    \]
+
+    \item Simular cadenas de desintegración radiactiva
+    padre--hijo y comparar su evolución temporal con las
+    soluciones analíticas descritas por las ecuaciones
+    de Bateman.
+
+\end{enumerate}
+
+
+\section{Fundamento físico}
+
+\subsection{Desintegración radiactiva}
+
+La desintegración radiactiva es un proceso espontáneo mediante el
+cual un núcleo atómico inestable se transforma en otro núcleo,
+generalmente mediante la emisión de partículas o radiación
+electromagnética. Este fenómeno tiene un carácter probabilístico,
+ya que no es posible determinar con exactitud el instante en que
+se desintegrará un núcleo individual.
+
+Sin embargo, cuando se considera una población suficientemente
+grande de núcleos radiactivos, su comportamiento colectivo puede
+describirse mediante una ley matemática exponencial. Esta
+regularidad estadística constituye la base del modelo de
+decaimiento radiactivo.
+
+\subsection{Ley de decaimiento radiactivo}
+
+La velocidad de desintegración de una población de núcleos es
+proporcional al número de núcleos que permanecen sin desintegrarse.
+Matemáticamente, esta relación se expresa mediante la ecuación
+diferencial:
+
+\begin{equation}
+    \frac{dN(t)}{dt}=-\lambda N(t),
+    \label{eq:ley_diferencial}
+\end{equation}
+
+donde $N(t)$ representa el número de núcleos radiactivos
+presentes en el instante $t$, mientras que $\lambda$ es la
+constante de desintegración, cuya unidad en el Sistema
+Internacional es $\mathrm{s}^{-1}$.
+
+Al resolver la ecuación diferencial anterior, considerando
+la condición inicial $N(0)=N_0$, se obtiene la ley exponencial
+de decaimiento:
+
+\begin{equation}
+    N(t)=N_0 e^{-\lambda t},
+    \label{eq:ley_decaimiento}
+\end{equation}
+
+donde $N_0$ corresponde al número inicial de núcleos radiactivos.
+
+Esta expresión representa el valor esperado de la población
+radiactiva en un instante determinado. Por tanto, no significa
+que una muestra finita de núcleos deba seguir exactamente
+la curva exponencial, ya que las realizaciones individuales
+presentan fluctuaciones estadísticas.
+
+\subsection{Constante de desintegración y período de semidesintegración}
+
+La constante de desintegración $\lambda$ representa la
+probabilidad de desintegración por unidad de tiempo, en el
+sentido de una tasa característica del proceso. Un valor
+mayor de esta constante implica una desintegración más rápida
+de la población radiactiva.
+
+Una magnitud relacionada con esta constante es el período
+de semidesintegración, denotado por $T_{1/2}$, que corresponde
+al tiempo necesario para que el número esperado de núcleos
+radiactivos se reduzca a la mitad de su valor inicial.
+
+Partiendo de la ecuación \eqref{eq:ley_decaimiento}, se
+establece:
+
+\begin{equation}
+    \frac{N_0}{2}=N_0e^{-\lambda T_{1/2}}.
+\end{equation}
+
+Al despejar el tiempo, se obtiene:
+
+\begin{equation}
+    T_{1/2}=\frac{\ln 2}{\lambda}.
+    \label{eq:semivida}
+\end{equation}
+
+Esta relación permite determinar la constante de
+desintegración a partir del período de semidesintegración
+conocido de un radionúclido.
+
+\subsection{Actividad radiactiva}
+
+La actividad radiactiva representa el número esperado de
+desintegraciones que ocurren por unidad de tiempo. Se define
+como el valor absoluto de la variación temporal del número
+de núcleos radiactivos:
+
+\begin{equation}
+    A(t)=-\frac{dN(t)}{dt}.
+\end{equation}
+
+Al sustituir la ley de decaimiento exponencial, resulta:
+
+\begin{equation}
+    A(t)=\lambda N(t).
+    \label{eq:actividad}
+\end{equation}
+
+Por consiguiente, la actividad también presenta un
+comportamiento exponencial:
+
+\begin{equation}
+    A(t)=A_0e^{-\lambda t},
+\end{equation}
+
+donde $A_0=\lambda N_0$ es la actividad inicial.
+
+La unidad de actividad en el Sistema Internacional es
+el becquerel (Bq), equivalente a una desintegración por
+segundo.
+
+\subsection{Carácter estadístico del decaimiento}
+
+El carácter aleatorio de la desintegración radiactiva implica
+que cada núcleo tiene una probabilidad de supervivencia
+dependiente del tiempo. Para un núcleo individual, la
+probabilidad de permanecer sin desintegrarse hasta el
+instante $t$ está dada por:
+
+\begin{equation}
+    P_{\mathrm{sup}}(t)=e^{-\lambda t}.
+    \label{eq:supervivencia}
+\end{equation}
+
+En consecuencia, la probabilidad de que el núcleo se haya
+desintegrado antes del instante $t$ es:
+
+\begin{equation}
+    P_{\mathrm{des}}(t)=1-e^{-\lambda t}.
+\end{equation}
+
+Cuando se considera una muestra inicial de $N_0$ núcleos
+independientes, el número de núcleos supervivientes sigue
+una distribución binomial, cuyo valor esperado y varianza
+están dados por:
+
+\begin{equation}
+    \mathbb{E}[N(t)]=N_0P_{\mathrm{sup}}(t),
+\end{equation}
+
+\begin{equation}
+    \operatorname{Var}[N(t)]
+    =N_0P_{\mathrm{sup}}(t)
+    \left[1-P_{\mathrm{sup}}(t)\right].
+\end{equation}
+
+Estas expresiones permiten comprender por qué los resultados
+de una simulación Monte Carlo no coinciden exactamente con
+la predicción exponencial, aunque tienden a reproducirla
+estadísticamente cuando se consideran poblaciones grandes
+o múltiples realizaciones del proceso.
+
+\section{Aplicaciones del modelo de decaimiento radiactivo en la medicina}
+
+El estudio del decaimiento radiactivo tiene una aplicación importante en la medicina nuclear, una especialidad que utiliza radioisótopos para obtener información sobre el funcionamiento del organismo y para realizar determinados tratamientos. Estas aplicaciones se fundamentan en la capacidad de algunos núcleos inestables para emitir radiación durante su transformación en núcleos más estables. Por esta razón, conocer la velocidad con la que ocurre la desintegración radiactiva resulta fundamental para comprender y estudiar el comportamiento de los radiofármacos utilizados en procedimientos médicos.
+
+\subsection{Diagnóstico de enfermedades mediante radioisótopos}
+
+Una de las principales aplicaciones de la radiactividad en medicina es el diagnóstico de enfermedades mediante técnicas de imagen. Para ello se utilizan sustancias denominadas radiofármacos, que contienen un radioisótopo asociado a una molécula que permite su distribución o acumulación en determinados órganos y tejidos.
+
+Una vez administrado el radiofármaco, el radioisótopo experimenta desintegraciones nucleares y emite radiación que puede ser detectada mediante equipos especializados. Esta información permite construir imágenes que muestran la distribución de la sustancia en el organismo y proporcionan información sobre el funcionamiento de los tejidos.
+
+Entre las técnicas más utilizadas se encuentran la tomografía por emisión de positrones (PET) y la tomografía computarizada por emisión de fotón único (SPECT). Estas permiten estudiar diferentes procesos fisiológicos y detectar alteraciones relacionadas con enfermedades cardiovasculares, neurológicas y algunos tipos de cáncer.
+
+Un ejemplo importante es el Tecnecio-99m ($^{99m}\mathrm{Tc}$), uno de los radioisótopos más utilizados en medicina nuclear. Este se obtiene principalmente a partir del Molibdeno-99 ($^{99}\mathrm{Mo}$), mediante una cadena de desintegración radiactiva. Su período de semidesintegración es aproximadamente de seis horas, característica que permite utilizarlo en procedimientos diagnósticos y, posteriormente, aprovechar su disminución de actividad radiactiva.
+
+\subsection{Tratamiento de enfermedades mediante radiación}
+
+Otra aplicación importante corresponde al uso de radioisótopos con fines terapéuticos. En determinados tratamientos se aprovecha la radiación emitida durante la desintegración nuclear para producir efectos sobre tejidos específicos, particularmente en el tratamiento de algunas enfermedades de la glándula tiroides y ciertos tipos de cáncer.
+
+Un ejemplo representativo es el Yodo-131 ($^{131}\mathrm{I}$), utilizado para tratar el hipertiroidismo y determinados tipos de cáncer de tiroides. Su importancia se debe a que la glándula tiroides incorpora naturalmente el yodo, lo que permite que el radioisótopo se concentre preferentemente en este tejido. Durante su desintegración emite radiación beta, que produce el efecto terapéutico, y radiación gamma, que también puede ser detectada externamente.
+
+En este tipo de aplicaciones es importante conocer el período de semidesintegración y la actividad del radioisótopo, puesto que estas magnitudes permiten estudiar cómo cambia la cantidad de material radiactivo disponible a medida que transcurre el tiempo. Por tanto, el modelo matemático del decaimiento radiactivo constituye una herramienta fundamental para comprender la evolución temporal de estos materiales.
+
+\subsection{Relación con el modelo matemático desarrollado}
+
+Las aplicaciones médicas descritas anteriormente tienen una relación directa con los fundamentos físicos y matemáticos implementados en el presente proyecto. La evolución temporal de una población de núcleos radiactivos se describe mediante la ley exponencial:
+
+\begin{equation}
+    N(t)=N_0 e^{-\lambda t},
+\end{equation}
+
+donde $N_0$ representa el número inicial de núcleos, $\lambda$ es la constante de desintegración y $t$ corresponde al tiempo transcurrido.
+
+De manera equivalente, la actividad radiactiva se expresa como:
+
+\begin{equation}
+    A(t)=\lambda N(t),
+\end{equation}
+
+por lo que también presenta una disminución exponencial:
+
+\begin{equation}
+    A(t)=A_0 e^{-\lambda t}.
+\end{equation}
+
+Estas expresiones permiten comprender cómo disminuye la actividad de un radioisótopo y por qué resulta necesario considerar su período de semidesintegración al estudiar sus aplicaciones médicas.
+
+\subsection{Aporte de la simulación Monte Carlo al estudio de aplicaciones médicas}
+
+En el presente proyecto se implementó un modelo computacional basado en el método Monte Carlo para representar la desintegración de núcleos individuales. Esta metodología permite estudiar el carácter probabilístico del fenómeno nuclear, teniendo en cuenta que no es posible determinar exactamente el instante en que se desintegrará un núcleo particular, aunque sí es posible establecer probabilidades de desintegración para una población de núcleos.
+
+La simulación desarrollada permite relacionar diferentes aspectos del comportamiento radiactivo con situaciones presentes en medicina nuclear:
+
+\begin{itemize}
+
+    \item \textbf{Evolución de la población radiactiva:} mediante la simulación de diferentes valores de población inicial ($N_0$), se estudia cómo cambia la cantidad de núcleos radiactivos con el tiempo. Esto permite comprender la disminución de la actividad de un radiofármaco después de su producción o administración.
+
+    \item \textbf{Fluctuaciones estadísticas:} el programa realiza múltiples simulaciones independientes para analizar las diferencias entre las realizaciones individuales y el comportamiento promedio. Este procedimiento permite comprender la incertidumbre estadística asociada a las mediciones de materiales radiactivos, especialmente cuando se trabaja con poblaciones pequeñas.
+
+    \item \textbf{Influencia del tamaño de la muestra:} al comparar poblaciones iniciales de $100$, $1000$, $10000$ y $100000$ núcleos, se observa cómo las fluctuaciones relativas disminuyen cuando aumenta el número de núcleos. Este resultado permite comprender por qué las mediciones de grandes poblaciones radiactivas tienden a presentar un comportamiento más cercano a la predicción teórica.
+
+    \item \textbf{Discretización temporal:} el análisis de diferentes intervalos de tiempo permite evaluar cómo influye la resolución temporal en los resultados de la simulación. Esto es importante en cualquier modelo computacional que busque representar correctamente la evolución de un fenómeno físico.
+
+    \item \textbf{Cadenas de desintegración:} la implementación de las cadenas $^{99}\mathrm{Mo}/^{99m}\mathrm{Tc}$, $^{90}\mathrm{Sr}/^{90}\mathrm{Y}$ y $^{131m}\mathrm{Te}/^{131}\mathrm{Te}$ permite estudiar sistemas en los que un núcleo radiactivo se transforma en otro que también puede ser inestable. Particularmente, la cadena del Molibdeno-99 y el Tecnecio-99m tiene una aplicación directa en la producción de radioisótopos empleados en diagnóstico médico.
+
+\end{itemize}
+
+En conjunto, estas herramientas computacionales permiten estudiar diferentes aspectos de la evolución de poblaciones radiactivas, comparar predicciones teóricas con resultados estadísticos y comprender la importancia de los parámetros nucleares en aplicaciones reales.
+
+Es importante señalar que el programa desarrollado tiene un propósito académico y de investigación computacional. Aunque permite estudiar principios físicos presentes en la medicina nuclear, no constituye un simulador clínico ni permite determinar dosis terapéuticas o establecer procedimientos médicos, para los cuales se requieren modelos dosimétricos especializados y mediciones experimentales.
+
+\subsection{Importancia de la simulación computacional en medicina nuclear}
+
+El desarrollo de este proyecto demuestra la utilidad de los métodos numéricos y estadísticos para estudiar fenómenos nucleares. La combinación de la solución analítica con las simulaciones Monte Carlo permite comprender tanto el comportamiento promedio de una población radiactiva como las fluctuaciones propias de un proceso aleatorio.
+
+De esta manera, el proyecto establece una conexión entre los fundamentos de la física nuclear, la programación científica y algunas aplicaciones de la medicina moderna, mostrando cómo los modelos matemáticos pueden contribuir a la comprensión de procesos utilizados en el diagnóstico y tratamiento de enfermedades.
+
+\section{Modelo matemático}
+
+\subsection{Modelo probabilístico de núcleos individuales}
+
+El proceso de desintegración radiactiva puede modelarse
+mediante una variable aleatoria que representa el tiempo
+de vida de cada núcleo. A partir de la probabilidad de
+supervivencia definida anteriormente,
+
+\begin{equation}
+    P_{\mathrm{sup}}(t)=e^{-\lambda t},
+\end{equation}
+
+se obtiene la distribución de probabilidad del tiempo de
+vida mediante:
+
+\begin{equation}
+    f(t)=\lambda e^{-\lambda t},
+    \qquad t\geq 0.
+    \label{eq:distribucion_exponencial}
+\end{equation}
+
+Para generar tiempos de vida aleatorios mediante el método
+de Monte Carlo, se utiliza la transformación inversa de
+la distribución acumulada. Si $U$ es una variable aleatoria
+uniforme en el intervalo $(0,1)$, el tiempo de vida de
+cada núcleo se obtiene mediante:
+
+\begin{equation}
+    t_i=-\frac{\ln(U_i)}{\lambda}.
+    \label{eq:tiempo_vida}
+\end{equation}
+
+De esta manera, se genera un conjunto de tiempos de vida
+independientes para los $N_0$ núcleos iniciales. El número
+de núcleos supervivientes en un instante $t$ se determina
+contando aquellos cuyo tiempo de vida es mayor que dicho
+instante:
+
+\begin{equation}
+    N_{\mathrm{MC}}(t)
+    =\sum_{i=1}^{N_0} I(t_i>t),
+    \label{eq:conteo_montecarlo}
+\end{equation}
+
+donde $I$ es una función indicadora que toma el valor de
+uno cuando el núcleo continúa sin desintegrarse y cero
+cuando ya se ha desintegrado.
+
+Este procedimiento permite reproducir el comportamiento
+aleatorio de los núcleos individuales y comparar el
+resultado de cada simulación con el valor esperado
+descrito por la ley exponencial.
+
+\subsection{Fluctuaciones estadísticas}
+
+Para una población inicial de $N_0$ núcleos independientes,
+la probabilidad de supervivencia hasta un instante $t$ es:
+
+\begin{equation}
+    p(t)=e^{-\lambda t}.
+\end{equation}
+
+Por tanto, el número de núcleos supervivientes sigue una
+distribución binomial:
+
+\begin{equation}
+    N(t)\sim\operatorname{Binomial}(N_0,p(t)).
+\end{equation}
+
+Su valor esperado está dado por:
+
+\begin{equation}
+    \mathbb{E}[N(t)]=N_0p(t),
+\end{equation}
+
+mientras que su desviación estándar es:
+
+\begin{equation}
+    \sigma_N(t)=
+    \sqrt{N_0p(t)[1-p(t)]}.
+    \label{eq:desviacion_binomial}
+\end{equation}
+
+Esta expresión permite cuantificar las fluctuaciones
+estadísticas alrededor del valor esperado. En particular,
+la desviación relativa se define como:
+
+\begin{equation}
+    \frac{\sigma_N(t)}{\mathbb{E}[N(t)]}
+    =
+    \sqrt{\frac{1-p(t)}{N_0p(t)}}.
+\end{equation}
+
+Se observa que las fluctuaciones relativas disminuyen
+cuando aumenta el tamaño de la población inicial. Esto
+explica por qué las simulaciones con un mayor número de
+núcleos tienden a presentar un comportamiento más cercano
+a la predicción teórica.
+
+Cuando la probabilidad de supervivencia es cercana a uno
+y la probabilidad de desintegración es pequeña, también
+puede utilizarse la aproximación de Poisson para describir
+el número de núcleos desintegrados.
+
+\subsection{Discretización temporal}
+
+En una simulación basada en intervalos de tiempo, el
+proceso continuo de desintegración se representa mediante
+pasos discretos de duración $\Delta t$.
+
+La probabilidad exacta de que un núcleo se desintegre
+durante un intervalo de duración $\Delta t$, suponiendo
+que permanece sin desintegrarse al inicio del intervalo,
+se obtiene a partir de la probabilidad de supervivencia:
+
+\begin{equation}
+    p_{\mathrm{exacta}}
+    =1-e^{-\lambda\Delta t}.
+    \label{eq:probabilidad_exacta}
+\end{equation}
+
+Sin embargo, una aproximación de primer orden consiste
+en utilizar:
+
+\begin{equation}
+    p_{\mathrm{aprox}}=\lambda\Delta t.
+    \label{eq:probabilidad_aproximada}
+\end{equation}
+
+Esta aproximación se obtiene al desarrollar la
+exponencial en una serie de Taylor y conservar
+únicamente el término de primer orden:
+
+\begin{equation}
+    e^{-\lambda\Delta t}
+    \approx 1-\lambda\Delta t.
+\end{equation}
+
+Por consiguiente, la aproximación lineal es adecuada
+cuando el producto $\lambda\Delta t$ es suficientemente
+pequeño. Al aumentar el tamaño del intervalo, la
+diferencia entre ambas probabilidades se hace más
+significativa.
+
+Para evaluar este efecto, se define el error relativo
+entre las probabilidades como:
+
+\begin{equation}
+    \varepsilon_{\mathrm{rel}}
+    =
+    \left|
+    \frac{p_{\mathrm{aprox}}-p_{\mathrm{exacta}}}
+    {p_{\mathrm{exacta}}}
+    \right|\times 100\%.
+    \label{eq:error_discretizacion}
+\end{equation}
+
+El análisis de este error permite estudiar la influencia
+del paso temporal sobre la precisión de la simulación.
+
+\subsection{Cadenas de desintegración radiactiva}
+
+Una cadena de desintegración radiactiva se presenta
+cuando un núcleo padre se transforma en un núcleo hijo,
+el cual puede ser también radiactivo. Para estudiar este
+proceso se considera una cadena de dos etapas:
+
+\begin{equation}
+    A_1 \xrightarrow{\lambda_1} A_2
+    \xrightarrow{\lambda_2} A_3.
+\end{equation}
+
+En este modelo, $\lambda_1$ y $\lambda_2$ representan
+las constantes de desintegración del núcleo padre y
+del núcleo hijo, respectivamente.
+
+Si una fracción $b$ de las desintegraciones del núcleo
+padre produce el núcleo hijo considerado, las ecuaciones
+diferenciales que describen la evolución de ambas
+poblaciones son:
+
+\begin{equation}
+    \frac{dN_1}{dt}=-\lambda_1N_1,
+\end{equation}
+
+\begin{equation}
+    \frac{dN_2}{dt}
+    =b\lambda_1N_1-\lambda_2N_2.
+\end{equation}
+
+Considerando las condiciones iniciales
+$N_1(0)=N_{10}$ y $N_2(0)=0$, la solución para el
+núcleo padre es:
+
+\begin{equation}
+    N_1(t)=N_{10}e^{-\lambda_1t}.
+\end{equation}
+
+Por su parte, la solución para el núcleo hijo está
+dada por la ecuación de Bateman:
+
+\begin{equation}
+    N_2(t)=
+    \frac{b\lambda_1N_{10}}
+    {\lambda_2-\lambda_1}
+    \left(
+    e^{-\lambda_1t}-e^{-\lambda_2t}
+    \right).
+    \label{eq:bateman}
+\end{equation}
+
+Esta expresión permite determinar la población del
+núcleo hijo en función del tiempo, teniendo en cuenta
+tanto su producción a partir del núcleo padre como
+su propia desintegración.
+
+Las actividades de ambos núcleos se calculan mediante:
+
+\begin{equation}
+    A_1(t)=\lambda_1N_1(t),
+\end{equation}
+
+\begin{equation}
+    A_2(t)=\lambda_2N_2(t).
+\end{equation}
+
+La actividad del núcleo hijo alcanza un máximo cuando
+su derivada temporal es igual a cero. Para el caso
+$\lambda_1\neq\lambda_2$, el instante correspondiente
+es:
+
+\begin{equation}
+    t_{\mathrm{max}}=
+    \frac{\ln(\lambda_2/\lambda_1)}
+    {\lambda_2-\lambda_1}.
+    \label{eq:tiempo_maximo}
+\end{equation}
+
+Finalmente, cuando $\lambda_2>\lambda_1$ y ha
+transcurrido suficiente tiempo, puede establecerse
+una relación de equilibrio entre las actividades:
+
+\begin{equation}
+    \frac{A_2}{A_1}
+    =
+    \frac{b\lambda_2}{\lambda_2-\lambda_1}.
+    \label{eq:equilibrio}
+\end{equation}
+
+Esta relación permite analizar las condiciones de
+equilibrio entre el núcleo padre y el núcleo hijo,
+y comparar las predicciones analíticas con los
+resultados obtenidos mediante las simulaciones
+Monte Carlo.
+
+
+
+\section{Método numérico}
+
+El desarrollo computacional se basa en el método Monte Carlo, mediante el cual se representan los procesos de desintegración radiactiva utilizando números aleatorios y distribuciones de probabilidad. Se implementaron procedimientos para simular tiempos de vida individuales, estudiar la evolución de poblaciones mediante intervalos temporales y modelar cadenas de desintegración radiactiva.
+
+\subsection{Generación de tiempos de vida individuales}
+
+Para simular la desintegración de núcleos individuales se utiliza la distribución exponencial, cuya función de densidad de probabilidad es
+
+\begin{equation}
+f(t)=\lambda e^{-\lambda t},
+\qquad t\geq 0.
+\end{equation}
+
+Mediante el método de transformación inversa, los tiempos de vida se generan a partir de números aleatorios uniformes \(U\), distribuidos en el intervalo \((0,1)\):
+
+\begin{equation}
+t=-\frac{\ln(U)}{\lambda}.
+\end{equation}
+
+En la implementación se utiliza el generador exponencial de NumPy, con parámetro de escala \(1/\lambda\). Los tiempos de vida obtenidos se ordenan y posteriormente se determina el número de núcleos que permanecen sin desintegrarse en cada instante de observación.
+
+La población simulada se calcula mediante
+
+\begin{equation}
+N_{\mathrm{MC}}(t)
+=
+N_0-\sum_{i=1}^{N_0}I(t_i\leq t),
+\end{equation}
+
+donde \(I\) es una función indicadora que vale uno cuando el núcleo ya se ha desintegrado y cero en caso contrario.
+
+\subsection{Simulación mediante intervalos temporales}
+
+También se implementó un procedimiento que representa la evolución de la población en pasos de duración \(\Delta t\). Para cada intervalo se determina el número de núcleos que se desintegran mediante una distribución binomial:
+
+\begin{equation}
+D_k\sim \operatorname{Binomial}(N_k,p),
+\end{equation}
+
+donde \(N_k\) es la población al inicio del intervalo y \(p\) es la probabilidad de desintegración durante dicho paso.
+
+La población al final del intervalo se obtiene mediante
+
+\begin{equation}
+N_{k+1}=N_k-D_k.
+\end{equation}
+
+Se implementaron dos expresiones para la probabilidad de desintegración. La primera corresponde a la expresión exacta:
+
+\begin{equation}
+p_{\mathrm{exacta}}=1-e^{-\lambda\Delta t},
+\end{equation}
+
+mientras que la segunda utiliza la aproximación lineal:
+
+\begin{equation}
+p_{\mathrm{aprox}}=\lambda\Delta t.
+\end{equation}
+
+La comparación entre ambos procedimientos permite estudiar el efecto del tamaño del intervalo temporal sobre la evolución simulada de la población.
+
+\subsection{Análisis estadístico de las fluctuaciones}
+
+Debido al carácter aleatorio del proceso, cada realización Monte Carlo produce una evolución diferente de la población. Por esta razón, se realizan múltiples simulaciones independientes para cada tamaño inicial \(N_0\).
+
+En cada instante se calcula la población promedio:
+
+\begin{equation}
+\overline{N}(t)=
+\frac{1}{R}\sum_{r=1}^{R}N_r(t),
+\end{equation}
+
+y su desviación estándar muestral:
+
+\begin{equation}
+s_N(t)=
+\sqrt{
+\frac{1}{R-1}
+\sum_{r=1}^{R}
+\left[N_r(t)-\overline{N}(t)\right]^2
+}.
+\end{equation}
+
+Estos resultados se comparan con las predicciones teóricas de la distribución binomial, considerando que la probabilidad de supervivencia de cada núcleo es \(p(t)=e^{-\lambda t}\). Por tanto, la desviación estándar teórica está dada por
+
+\begin{equation}
+\sigma_{\mathrm{teo}}(t)=
+\sqrt{N_0p(t)[1-p(t)]}.
+\end{equation}
+
+Adicionalmente, se estima la constante de desintegración mediante un ajuste lineal de la población en escala logarítmica, utilizando la relación
+
+\begin{equation}
+\ln N(t)=\ln N_0-\lambda t.
+\end{equation}
+
+La pendiente negativa del ajuste permite obtener una estimación numérica de \(\lambda\).
+
+\subsection{Simulación de cadenas radiactivas}
+
+Para estudiar las cadenas de desintegración se considera un núcleo padre que se transforma en un núcleo hijo con una probabilidad de ramificación \(b\). El tiempo de vida del núcleo padre se genera mediante una distribución exponencial:
+
+\begin{equation}
+t_1=-\frac{\ln(U_1)}{\lambda_1}.
+\end{equation}
+
+Una vez ocurre la desintegración del padre, se determina aleatoriamente si se produce el núcleo hijo, de acuerdo con la probabilidad \(b\). Para aquellos casos en los que se produce el hijo, su tiempo de vida se genera mediante
+
+\begin{equation}
+\tau_2=-\frac{\ln(U_2)}{\lambda_2}.
+\end{equation}
+
+El instante de desintegración del núcleo hijo es entonces
+
+\begin{equation}
+t_2=t_1+\tau_2.
+\end{equation}
+
+De esta manera, un núcleo hijo contribuye a la población durante el intervalo comprendido entre la desintegración del padre y la propia desintegración del hijo.
+
+Las poblaciones simuladas se comparan con las soluciones analíticas de las ecuaciones de Bateman. Para una población inicial de núcleos padre \(N_{10}\) y una población inicial de núcleos hijo igual a cero, estas soluciones son
+
+\begin{equation}
+N_1(t)=N_{10}e^{-\lambda_1t},
+\end{equation}
+
+\begin{equation}
+N_2(t)=
+\frac{b\lambda_1N_{10}}{\lambda_2-\lambda_1}
+\left(e^{-\lambda_1t}-e^{-\lambda_2t}\right),
+\end{equation}
+
+para \(\lambda_1\neq\lambda_2\).
+
+Finalmente, las poblaciones se convierten en actividades mediante
+
+\begin{equation}
+A_1(t)=\lambda_1N_1(t),
+\qquad
+A_2(t)=\lambda_2N_2(t),
+\end{equation}
+
+lo que permite comparar directamente la evolución de las actividades obtenidas mediante Monte Carlo con las predicciones analíticas.
+
+
+
+
+\section{Implementación computacional}
+
+El proyecto fue desarrollado en Python mediante una estructura modular que permite separar los modelos matemáticos, los procedimientos de simulación, el procesamiento de resultados y la generación de representaciones gráficas. Esta organización facilita la ejecución independiente de cada componente y permite mantener una estructura ordenada para el almacenamiento y análisis de los datos.
+
+\subsection{Estructura general del proyecto}
+
+El proyecto se organizó mediante la siguiente estructura de directorios y archivos:
+
+\begin{verbatim}
+proyectodecaimientoradioactivo/
+|
+|-- datos/
+|   |-- parametros.json
+|
+|-- figuras/
+|   |-- fig01_decaimiento.png
+|   |-- fig02_fluctuaciones.png
+|   |-- fig03_discretizacion.png
+|   |-- fig04_cadenas.png
+|
+|-- resultados/
+|   |-- curvas_decaimiento.csv
+|   |-- fluctuaciones.csv
+|   |-- discretizacion.csv
+|   |-- cadenas.csv
+|   |-- resumen.json
+|   |-- cadena_Mo-99_Tc-99m.csv
+|   |-- cadena_Sr-90_Y-90.csv
+|   |-- cadena_Te-131m_Te-131_(sin_equilibrio).csv
+|
+|-- src/
+    |-- modelo.py
+    |-- simulacion.py
+    |-- graficas.py
+\end{verbatim}
+
+El directorio \texttt{datos/} contiene los parámetros de configuración; \texttt{src/} reúne los módulos de programación; \texttt{resultados/} almacena los datos numéricos obtenidos y \texttt{figuras/} contiene las representaciones gráficas generadas.
+
+\subsection{Módulo de modelos: \texttt{modelo.py}}
+
+Este módulo reúne las funciones matemáticas y probabilísticas utilizadas en el proyecto. Su propósito es centralizar los cálculos para que puedan ser llamados desde el programa principal sin duplicar código.
+
+Entre sus principales funciones se encuentran:
+
+\begin{itemize}
+    \item \texttt{lam()}: calcula la constante de desintegración a partir del periodo de semidesintegración.
+    \item \texttt{analitico()}: evalúa la solución exponencial del decaimiento radiactivo.
+    \item \texttt{simular\_tiempos()}: genera los tiempos de vida individuales y calcula la población superviviente.
+    \item \texttt{simular\_pasos()}: realiza la simulación de la población mediante intervalos temporales.
+    \item \texttt{bateman()}: calcula las poblaciones teóricas de los núcleos padre e hijo.
+    \item \texttt{simular\_cadena()}: realiza la simulación Monte Carlo de una cadena radiactiva.
+\end{itemize}
+
+El módulo también incluye funciones de compatibilidad con versiones anteriores del código.
+
+\subsection{Módulo principal: \texttt{simulacion.py}}
+
+Este archivo coordina la ejecución de los experimentos numéricos. Inicialmente, importa las bibliotecas necesarias, establece las rutas de los directorios y lee los parámetros almacenados en \texttt{parametros.json}.
+
+También inicializa el generador de números aleatorios de NumPy mediante una semilla definida en la configuración, lo que permite reproducir las simulaciones bajo las mismas condiciones.
+
+El módulo se divide en tres procedimientos principales:
+
+\begin{enumerate}
+    \item \textbf{Decaimiento y fluctuaciones:} genera las curvas de población, calcula promedios y desviaciones estándar, y estima la constante de desintegración mediante ajustes lineales.
+
+    \item \textbf{Discretización temporal:} ejecuta las simulaciones para diferentes intervalos de tiempo y almacena las constantes efectivas y los errores relativos.
+
+    \item \textbf{Cadenas radiactivas:} procesa las cadenas definidas en el archivo de parámetros, calcula las actividades y compara los resultados Monte Carlo con las soluciones analíticas.
+\end{enumerate}
+
+La ejecución general se encuentra controlada por la función \texttt{ejecutar\_proyecto()}, que llama consecutivamente a estos procedimientos y finalmente almacena un resumen de los resultados en formato JSON.
+
+\subsection{Animaciones y apoyo didáctico}
+
+Como complemento a las figuras estáticas y al análisis cuantitativo, se desarrollaron animaciones en Python (utilizando \texttt{Matplotlib}) orientadas a la visualización didáctica del proceso de desintegración y al apoyo durante la exposición del póster.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{IMG-20261124-WA0056.jpg}
+    \caption{Simulacion del decaimiento individual}
+    \label{fig:nueva}
+\end{figure}
+
+A partir de los tiempos de vida individuales y los parámetros del modelo, estas visualizaciones muestran simultáneamente el estado de los núcleos a lo largo del tiempo (núcleos sin decaer, el instante de desintegración resaltado visualmente y los núcleos ya decaídos) junto con la evolución de la población $N(t)$ frente a la curva exponencial teórica y referencias de semivida $T_{1/2}$. De este modo, facilitan comprender de manera intuitiva cómo la aleatoriedad individual da lugar a un comportamiento colectivo regular.
+
+\subsection{Módulo de generación de gráficas: \texttt{graficas.py}}
+
+La generación de las figuras se realiza mediante un módulo independiente que utiliza las bibliotecas Matplotlib, NumPy y Pandas. Este archivo lee los resultados previamente almacenados en formato CSV y construye las representaciones gráficas correspondientes a cada estudio.
+
+Se implementaron cuatro figuras principales:
+
+\begin{itemize}
+    \item \textbf{Figura 1. Decaimiento radiactivo:} presenta las realizaciones individuales de la población normalizada y compara la media de las simulaciones con la solución teórica. También muestra la dispersión asociada a las desviaciones estándar.
+
+    \item \textbf{Figura 2. Fluctuaciones estadísticas:} representa la desviación relativa en función de la población media y compara la desviación estándar obtenida mediante Monte Carlo con las predicciones binomial y de Poisson.
+
+    \item \textbf{Figura 3. Discretización temporal:} compara los errores relativos de los métodos de probabilidad exacta y aproximación lineal, junto con la predicción teórica del error del método lineal.
+
+    \item \textbf{Figura 4. Cadenas radiactivas:} presenta la evolución de las actividades de los núcleos padre e hijo para las cadenas Mo-99/Tc-99m, Sr-90/Y-90 y Te-131m/Te-131, comparando las curvas teóricas con las simulaciones Monte Carlo.
+\end{itemize}
+
+Cada figura se guarda automáticamente en formatos PNG y PDF, con una resolución de 300 puntos por pulgada para las imágenes PNG. El procedimiento de almacenamiento se centraliza en la función \texttt{guardar\_figura()}, evitando repetir instrucciones para cada representación.
+
+\subsection{Ejecución del programa}
+
+La ejecución del proyecto se realiza desde el directorio principal mediante el intérprete de Python. Primero se ejecuta el módulo de simulación, que genera los archivos numéricos, y posteriormente se ejecuta el módulo de gráficas, que utiliza dichos archivos para producir las figuras.
+
+Los comandos utilizados son:
+
+\begin{verbatim}
+python3 -m src.simulacion
+python3 -m src.graficas
+python3 anim_dec.py
+\end{verbatim}
+
+De esta manera, se mantiene separado el procesamiento numérico de la representación gráfica, permitiendo verificar los resultados almacenados antes de generar las figuras correspondientes.
+
+\section{Resultados}
+
+\subsection{Decaimiento de núcleos individuales}
+
+Se estudió la evolución temporal de poblaciones iniciales de
+\(N_0=100\), \(1000\), \(10000\) y \(100000\) núcleos,
+mediante simulaciones Monte Carlo. Los resultados se compararon
+con la solución analítica de la ley de decaimiento radiactivo:
+
+\begin{equation}
+N(t)=N_0e^{-\lambda t}.
+\end{equation}
+
+La constante de desintegración utilizada fue
+
+\begin{equation}
+\lambda=0.00693147\ \text{s}^{-1},
+\end{equation}
+
+correspondiente a un periodo de semidesintegración de
+\(T_{1/2}=100\ \text{s}\).
+
+En la Figura 1 se presentan las realizaciones individuales
+obtenidas para los diferentes tamaños de población inicial.
+También se muestran los promedios de las simulaciones y su
+comparación con la solución teórica.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+    {figuras/fig01_decaimiento.png}
+    \caption{Evolución del decaimiento radiactivo para
+    diferentes poblaciones iniciales. Se comparan las
+    realizaciones Monte Carlo, sus promedios y la solución
+    analítica.}
+    \label{fig:decaimiento}
+\end{figure}
+
+Se observa que las realizaciones individuales presentan
+fluctuaciones alrededor del comportamiento exponencial
+esperado. Estas variaciones son más apreciables para las
+poblaciones iniciales pequeñas, mientras que para valores
+mayores de \(N_0\) la evolución relativa de la población
+presenta un comportamiento más próximo a la curva teórica.
+
+Este resultado concuerda con el comportamiento estadístico
+esperado: al aumentar el número de núcleos, las fluctuaciones
+relativas disminuyen y la evolución promedio se aproxima a
+la ley exponencial.
+
+Adicionalmente, se estimó la constante de desintegración
+mediante ajustes lineales de \(\ln N(t)\) en función del
+tiempo. Los valores promedio obtenidos para los diferentes
+tamaños de población se presentan en la Tabla
+\ref{tab:lambda_ajustada}.
+
+\begin{table}[H]
+\centering
+\caption{Estimación de la constante de desintegración
+mediante ajustes lineales.}
+\label{tab:lambda_ajustada}
+\begin{tabular}{ccc}
+\toprule
+\(N_0\) & \(\overline{\lambda}\) (\(\text{s}^{-1}\))
+& Desviación estándar (\(\text{s}^{-1}\)) \\
+\midrule
+100     & 0.00710582 & 0.00095956 \\
+1000    & 0.00694599 & 0.00029978 \\
+10000   & 0.00692382 & 0.00007797 \\
+100000  & 0.00693964 & 0.00003092 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los resultados muestran que las estimaciones obtenidas
+se aproximan al valor teórico de
+\(0.00693147\ \text{s}^{-1}\). Asimismo, la dispersión
+de las estimaciones disminuye al incrementar la población
+inicial, lo que evidencia una mayor estabilidad estadística
+en muestras de mayor tamaño.
+
+\subsection{Fluctuaciones estadísticas}
+
+Para estudiar las fluctuaciones estadísticas se realizaron
+simulaciones independientes de la desintegración radiactiva
+y se calcularon la población media y su desviación estándar
+en diferentes instantes de tiempo.
+
+La Figura 2 presenta dos comparaciones. En el panel izquierdo
+se muestra la desviación relativa en función de la población
+media, junto con la predicción aproximada
+\(1/\sqrt{N}\). En el panel derecho se compara la desviación
+estándar obtenida mediante Monte Carlo con las predicciones
+teóricas de las distribuciones binomial y de Poisson.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+    {figuras/fig02_fluctuaciones.png}
+    \caption{Análisis de las fluctuaciones estadísticas.
+    Se compara la desviación relativa con su comportamiento
+    aproximado y la desviación estándar simulada con las
+    predicciones teóricas.}
+    \label{fig:fluctuaciones}
+\end{figure}
+
+En el panel izquierdo se observa que la desviación relativa
+disminuye a medida que aumenta la población media. Este
+comportamiento es consistente con la dependencia aproximada
+
+\begin{equation}
+\frac{\sigma_N}{N}\propto\frac{1}{\sqrt{N}},
+\end{equation}
+
+lo que indica que las fluctuaciones relativas adquieren
+menor importancia cuando se consideran poblaciones
+más numerosas.
+
+Por otra parte, en el panel derecho se compara la desviación
+estándar de las simulaciones con la expresión teórica
+binomial:
+
+\begin{equation}
+\sigma_{\mathrm{binomial}}(t)
+=
+\sqrt{N_0e^{-\lambda t}
+\left(1-e^{-\lambda t}\right)}.
+\end{equation}
+
+También se representa la aproximación de Poisson en la
+región donde la probabilidad de supervivencia es menor
+o igual a \(0.05\). Esta comparación permite examinar
+el comportamiento de las fluctuaciones cuando la
+probabilidad de supervivencia es pequeña.
+
+En conjunto, los resultados permiten comprobar que las
+variaciones observadas en las simulaciones no representan
+una desviación sistemática de la ley de decaimiento, sino
+que corresponden al comportamiento estadístico propio
+de un proceso aleatorio.
+
+\subsection{Estudio de la discretización temporal}
+
+Con el propósito de analizar la influencia del intervalo temporal
+sobre la precisión de la simulación, se compararon dos métodos
+para calcular la probabilidad de desintegración de los núcleos
+durante un intervalo $\Delta t$. El primero utiliza la expresión
+exacta de la probabilidad de desintegración:
+
+\begin{equation}
+p_{\mathrm{exacta}}=1-e^{-\lambda\Delta t},
+\end{equation}
+
+mientras que el segundo emplea una aproximación lineal:
+
+\begin{equation}
+p_{\mathrm{lineal}}=\lambda\Delta t.
+\end{equation}
+
+Para realizar esta comparación se estableció una población inicial
+de $N_0=100000$ núcleos y se consideró un tiempo total de simulación
+de $600\ \mathrm{s}$. Se estudiaron seis intervalos temporales:
+$0.5$, $2$, $5$, $10$, $20$ y $40\ \mathrm{s}$. Para cada intervalo
+y cada método se realizaron 20 simulaciones independientes,
+a partir de las cuales se calculó la población promedio.
+
+Posteriormente, se estimó una constante de desintegración efectiva
+mediante un ajuste lineal de la función logarítmica de la población
+promedio. Partiendo de la expresión exponencial
+
+\begin{equation}
+N(t)=N_0e^{-\lambda t},
+\end{equation}
+
+se obtiene:
+
+\begin{equation}
+\ln N(t)=\ln N_0-\lambda t.
+\end{equation}
+
+Por consiguiente, la constante efectiva se determinó a partir
+del negativo de la pendiente del ajuste lineal:
+
+\begin{equation}
+\lambda_{\mathrm{efectiva}}=-m,
+\end{equation}
+
+donde $m$ representa la pendiente de la regresión lineal de
+$\ln(\overline{N}(t))$ en función del tiempo. Para el ajuste se
+consideraron los puntos que cumplían simultáneamente
+$0<t<3T_{1/2}$ y $\overline{N}(t)>0$.
+
+La diferencia entre la constante efectiva obtenida y el valor
+teórico se cuantificó mediante el error relativo:
+
+\begin{equation}
+\varepsilon_{\mathrm{rel}}=
+\frac{\lambda_{\mathrm{efectiva}}-\lambda}{\lambda}.
+\end{equation}
+
+Para el método lineal también se calculó el error teórico asociado
+a la aproximación de la probabilidad. Considerando que
+$p=\lambda\Delta t$, la constante efectiva correspondiente
+está dada por:
+
+\begin{equation}
+\lambda_{\mathrm{efectiva,teo}}
+=
+-\frac{\ln(1-\lambda\Delta t)}{\Delta t}.
+\end{equation}
+
+De esta manera, el error relativo teórico resulta:
+
+\begin{equation}
+\varepsilon_{\mathrm{teo}}
+=
+-\frac{\ln(1-\lambda\Delta t)}
+{\lambda\Delta t}-1.
+\end{equation}
+
+La Tabla \ref{tab:discretizacion} presenta los valores obtenidos
+para ambos métodos. Los errores se expresan en porcentaje y
+en valor absoluto, con el propósito de facilitar su comparación.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de la comparación entre los métodos de
+discretización temporal.}
+\label{tab:discretizacion}
+\small
+\begin{tabular}{c c c c}
+\hline
+$\Delta t$ (s) &
+Error exacto (\%) &
+Error lineal simulado (\%) &
+Error lineal teórico (\%) \\
+\hline
+0.5  & 0.0858 & 0.0725 & 0.1737 \\
+2    & 0.0060 & 0.8830 & 0.6996 \\
+5    & 0.0484 & 1.8375 & 1.7740 \\
+10   & 0.0759 & 3.7352 & 3.6347 \\
+20   & 0.1169 & 7.8030 & 7.6470 \\
+40   & 0.0790 & 17.1964 & 17.1123 \\
+\hline
+\end{tabular}
+\end{table}
+
+Los resultados de la Tabla \ref{tab:discretizacion} muestran
+diferencias importantes entre los dos procedimientos. El método
+que utiliza la probabilidad exacta presenta errores relativos
+pequeños para todos los intervalos estudiados, manteniéndose
+por debajo del $0.12\%$. Las pequeñas variaciones observadas
+no siguen una tendencia creciente sistemática y se relacionan
+principalmente con las fluctuaciones estadísticas propias
+de las simulaciones Monte Carlo.
+
+Por otra parte, la aproximación lineal presenta un incremento
+progresivo del error a medida que aumenta el intervalo temporal.
+Para $\Delta t=0.5\ \mathrm{s}$, el error simulado es de
+aproximadamente $0.0725\%$, mientras que para
+$\Delta t=40\ \mathrm{s}$ alcanza un valor cercano al
+$17.20\%$. Este comportamiento evidencia que la aproximación
+lineal pierde precisión cuando el producto adimensional
+$\lambda\Delta t$ aumenta.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {figuras/fig03_discretizacion.png}
+    \caption{Comparación de los errores relativos de los métodos
+    de probabilidad exacta y aproximación lineal en función
+    del producto adimensional $\lambda\Delta t$. Se incluye
+    el error teórico correspondiente al método lineal.}
+    \label{fig:discretizacion}
+\end{figure}
+
+La Figura \ref{fig:discretizacion} permite observar que el error
+obtenido mediante la aproximación lineal sigue de cerca la
+predicción teórica. Por ejemplo, para un intervalo de
+$40\ \mathrm{s}$, el error simulado es del $17.1964\%$,
+mientras que el valor teórico es del $17.1123\%$.
+Esta concordancia indica que la discrepancia observada no
+es simplemente consecuencia de las fluctuaciones estadísticas,
+sino que responde principalmente al sesgo introducido por
+la aproximación lineal.
+
+En conclusión, la comparación demuestra que el uso de la
+probabilidad exacta permite obtener resultados más precisos
+y consistentes con la ley exponencial del decaimiento
+radiactivo. En cambio, la aproximación lineal puede resultar
+adecuada para intervalos suficientemente pequeños, pero
+introduce errores sistemáticos importantes cuando se utilizan
+intervalos temporales mayores.
+
+
+\section{Análisis de incertidumbre y validación}
+
+La validación del modelo computacional se realizó mediante la
+comparación de los resultados obtenidos por simulación Monte Carlo
+con las expresiones analíticas del decaimiento radiactivo y las
+cadenas de desintegración. Además, se analizaron las fluctuaciones
+estadísticas y los errores asociados a la estimación de la constante
+de desintegración y a la discretización temporal.
+
+\subsection{Comportamiento estadístico de las poblaciones}
+
+Uno de los aspectos fundamentales del método Monte Carlo es que
+los resultados individuales presentan fluctuaciones estadísticas.
+Estas variaciones son consecuencia del carácter probabilístico
+del proceso de desintegración: aunque no es posible determinar
+exactamente cuándo se desintegrará cada núcleo, sí se puede
+predecir el comportamiento promedio de una población suficientemente
+grande.
+
+Para un conjunto de núcleos independientes, el número de núcleos
+que permanecen sin desintegrarse sigue una distribución binomial.
+Por tanto, su desviación estándar teórica está dada por
+
+\begin{equation}
+\sigma_N(t)=\sqrt{N_0p(t)[1-p(t)]},
+\end{equation}
+
+donde $p(t)=e^{-\lambda t}$ representa la probabilidad de que un
+núcleo permanezca sin desintegrarse hasta el tiempo $t$.
+
+La incertidumbre relativa disminuye al aumentar la población
+inicial, aproximadamente de acuerdo con la relación
+
+\begin{equation}
+\frac{\sigma_N}{\langle N\rangle}
+\propto \frac{1}{\sqrt{N}}.
+\end{equation}
+
+Este comportamiento permite explicar por qué las simulaciones
+con poblaciones iniciales mayores presentan una evolución promedio
+más cercana a la solución analítica. En consecuencia, el aumento
+de la población inicial mejora la estabilidad estadística de los
+resultados.
+
+\subsection{Validación de la constante de desintegración}
+
+La constante de desintegración constituye uno de los parámetros
+principales del modelo. Para comprobar la precisión de su
+estimación, se compararon los valores obtenidos mediante ajustes
+exponenciales para diferentes poblaciones iniciales con el valor
+teórico
+
+\begin{equation}
+\lambda_{\mathrm{teórica}}
+=0.0069314718\ \mathrm{s}^{-1}.
+\end{equation}
+
+La Tabla \ref{tab:validacion_lambda} presenta los valores promedio
+y las desviaciones estándar obtenidas en las simulaciones.
+
+\begin{table}[H]
+\centering
+\caption{Estimación de la constante de desintegración para
+diferentes poblaciones iniciales.}
+\label{tab:validacion_lambda}
+\small
+\begin{tabular}{c c c}
+\hline
+$N_0$ &
+$\overline{\lambda}\ (\mathrm{s}^{-1})$ &
+$\sigma_{\lambda}\ (\mathrm{s}^{-1})$ \\
+\hline
+100    & 0.00710582 & 0.00095956 \\
+1000   & 0.00694599 & 0.00029978 \\
+10000  & 0.00692382 & 0.00007797 \\
+100000 & 0.00693964 & 0.00003092 \\
+\hline
+\end{tabular}
+\end{table}
+
+Se observa que, al aumentar la población inicial, la desviación
+estándar de la constante estimada disminuye considerablemente.
+Para $N_0=100$, la dispersión es mayor debido a que las fluctuaciones
+estadísticas tienen una influencia más significativa sobre la
+población. En cambio, para $N_0=100000$, la desviación estándar
+es mucho menor y el valor promedio estimado se aproxima al
+resultado teórico.
+
+Estos resultados son consistentes con el comportamiento esperado
+de un proceso estadístico y permiten validar la capacidad del
+modelo para reproducir la ley exponencial del decaimiento radiactivo.
+
+
+\subsection{Cadenas de desintegración radiactiva}
+
+En esta parte del proyecto se estudió el comportamiento de tres
+cadenas de desintegración radiactiva de dos etapas, constituidas
+por un núcleo padre que se transforma en un núcleo hijo, el cual
+posteriormente experimenta su propia desintegración. El propósito
+fue comparar los resultados obtenidos mediante simulación
+Monte Carlo con las soluciones analíticas del modelo de
+Bateman, evaluando la evolución temporal de las actividades
+de ambos núcleos.
+
+Se analizaron los siguientes sistemas:
+
+\begin{itemize}
+    \item $^{99}\mathrm{Mo}\rightarrow{}^{99m}\mathrm{Tc}$.
+    \item $^{90}\mathrm{Sr}\rightarrow{}^{90}\mathrm{Y}$.
+    \item $^{131m}\mathrm{Te}\rightarrow{}^{131}\mathrm{Te}$.
+\end{itemize}
+
+Para cada cadena se utilizaron los parámetros de desintegración
+correspondientes y se compararon las actividades teóricas con
+las obtenidas mediante simulación Monte Carlo. La actividad
+radiactiva se calculó a partir de la relación
+
+\begin{equation}
+A(t)=\lambda N(t),
+\end{equation}
+
+donde $\lambda$ es la constante de desintegración y $N(t)$
+representa el número de núcleos presentes en el instante $t$.
+
+La Figura \ref{fig:cadenas} presenta la comparación entre
+las actividades del núcleo padre y del núcleo hijo para
+los tres sistemas estudiados.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figuras/fig04_cadenas.png}
+    \caption{Comparación de las actividades teóricas y las
+    obtenidas mediante simulación Monte Carlo para las cadenas
+    de desintegración $^{99}\mathrm{Mo}/^{99m}\mathrm{Tc}$,
+    $^{90}\mathrm{Sr}/^{90}\mathrm{Y}$ y
+    $^{131m}\mathrm{Te}/^{131}\mathrm{Te}$.}
+    \label{fig:cadenas}
+\end{figure}
+
+\subsubsection{Cadena $^{99}\mathrm{Mo}\rightarrow{}^{99m}\mathrm{Tc}$}
+
+Para esta cadena se utilizaron períodos de semidesintegración
+de $65.94\ \mathrm{h}$ para el molibdeno-99 y
+$6.0067\ \mathrm{h}$ para el tecnecio-99m, con una
+probabilidad de ramificación de $b=0.876$.
+
+Debido a que el núcleo hijo posee un período de semidesintegración
+menor que el del núcleo padre, su actividad aumenta inicialmente
+como consecuencia de su producción y posteriormente disminuye.
+Este comportamiento permite alcanzar una condición cercana al
+equilibrio transitorio, en la cual ambas actividades presentan
+una evolución temporal relacionada.
+
+La simulación obtuvo un tiempo de máxima actividad del núcleo
+hijo de aproximadamente $22.84\ \mathrm{h}$. El cociente
+teórico de actividades en la condición de equilibrio transitorio
+fue de aproximadamente $0.9638$, mientras que el cociente
+obtenido mediante Monte Carlo al final de la simulación fue
+de $0.9423$.
+
+Estos resultados muestran una concordancia razonable entre
+el comportamiento estadístico y la predicción analítica.
+
+\subsubsection{Cadena $^{90}\mathrm{Sr}\rightarrow{}^{90}\mathrm{Y}$}
+
+En este sistema se utilizaron períodos de semidesintegración
+de $252288\ \mathrm{h}$ para el estroncio-90 y
+$64\ \mathrm{h}$ para el itrio-90, con una probabilidad
+de ramificación de $b=1$.
+
+Debido a la gran diferencia entre los períodos de
+semidesintegración, el núcleo hijo alcanza una condición
+cercana al equilibrio secular. En esta situación, las
+actividades de ambos núcleos tienden a ser aproximadamente
+iguales.
+
+El cociente teórico de actividades en equilibrio fue
+de aproximadamente $1.0003$, mientras que el cociente
+obtenido mediante Monte Carlo al final de la simulación
+fue de $1.0077$.
+
+Sin embargo, el tiempo teórico de máxima actividad del
+núcleo hijo es aproximadamente $764.66\ \mathrm{h}$,
+superior al tiempo máximo de simulación de $600\ \mathrm{h}$.
+Por esta razón, el máximo teórico no se encuentra dentro
+del intervalo temporal representado en la gráfica.
+
+\subsubsection{Cadena $^{131m}\mathrm{Te}\rightarrow{}^{131}\mathrm{Te}$}
+
+Para la tercera cadena se consideraron períodos de
+semidesintegración de $0.4167\ \mathrm{h}$ para el
+telurio-131m y $30\ \mathrm{h}$ para el telurio-131,
+con una probabilidad de ramificación de $b=1$.
+
+En este caso, el núcleo hijo posee un período de
+semidesintegración mucho mayor que el del núcleo padre.
+Por consiguiente, se acumula progresivamente durante
+la evolución inicial del sistema y no se establece
+equilibrio secular.
+
+La simulación permitió observar la diferencia entre
+las escalas temporales de ambos procesos de desintegración.
+El tiempo teórico de máxima actividad del núcleo hijo
+fue aproximadamente $2.61\ \mathrm{h}$.
+
+La comparación entre la actividad simulada y la solución
+analítica presentó un RMS relativo de aproximadamente
+$0.481\%$, lo que indica una buena concordancia entre
+ambos resultados.
+
+\subsubsection{Comparación cuantitativa de las cadenas}
+
+Para evaluar las diferencias entre las actividades simuladas
+y las soluciones teóricas se utilizó el error cuadrático
+medio relativo (RMS) de la actividad del núcleo hijo.
+Los resultados se resumen en la Tabla
+\ref{tab:comparacion_cadenas}.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de la simulación de las cadenas
+de desintegración radiactiva.}
+\label{tab:comparacion_cadenas}
+\small
+\begin{tabular}{c c c c}
+\hline
+Cadena &
+$t_{\mathrm{máx}}$ (h) &
+RMS relativo (\%) &
+Cociente final $A_2/A_1$ \\
+\hline
+Mo-99/Tc-99m & 22.84 & 1.437 & 0.9423 \\
+Sr-90/Y-90 & 764.66 & 1.989 & 1.0077 \\
+Te-131m/Te-131 & 2.61 & 0.481 & No aplica \\
+\hline
+\end{tabular}
+\end{table}
+
+Los resultados permiten identificar diferencias importantes
+entre los tres sistemas. En la cadena Mo-99/Tc-99m se observa
+un comportamiento característico del equilibrio transitorio,
+mientras que en Sr-90/Y-90 se presenta una condición cercana
+al equilibrio secular debido a la gran diferencia entre
+los períodos de semidesintegración.
+
+Por otra parte, la cadena Te-131m/Te-131 presenta un
+comportamiento sin equilibrio secular, debido a que el
+núcleo hijo posee un período de semidesintegración mayor
+que el del núcleo padre.
+
+En términos generales, las tres simulaciones reproducen
+las tendencias previstas por las soluciones analíticas.
+Las diferencias observadas se relacionan con el carácter
+estadístico del método Monte Carlo y con las condiciones
+particulares de cada cadena de desintegración.
+
+
+\subsection{Evaluación general del modelo}
+
+A partir de los resultados obtenidos se identifican varios aspectos
+que respaldan la validez del modelo computacional. En primer lugar,
+las poblaciones promedio reproducen el comportamiento exponencial
+descrito por la ley de decaimiento radiactivo. En segundo lugar,
+las fluctuaciones estadísticas disminuyen al incrementar la
+población inicial, en concordancia con el comportamiento esperado
+para una distribución binomial.
+
+Asimismo, la estimación de la constante de desintegración converge
+hacia el valor teórico al aumentar el número de núcleos simulados.
+El estudio de discretización también demuestra que el uso de la
+probabilidad exacta evita el sesgo sistemático que aparece cuando
+se utiliza la aproximación lineal para intervalos temporales grandes.
+
+Finalmente, la comparación de las cadenas radiactivas con sus
+soluciones analíticas presenta diferencias relativamente pequeñas,
+lo que respalda la implementación de los modelos de desintegración
+en cascada.
+
+En conjunto, estas comprobaciones permiten concluir que el modelo
+reproduce adecuadamente los principales comportamientos físicos
+y estadísticos del decaimiento radiactivo dentro de las condiciones
+y los intervalos considerados en el proyecto.
+
+
+\section{Discusi\'on}
+
+El modelado de n\'ucleos individuales permite observar directamente c\'omo un fen\'omeno estoc\'astico a nivel microsc\'opico da lugar a un comportamiento colectivo predecible en promedio, regido por la ley exponencial y la estad\'istica binomial. En muestras peque\~nas, como $N_0 = 100$, las fluctuaciones relativas son mayores y se reflejan en una dispersi\'on amplia al estimar $\lambda$ por ajuste lineal ($\overline{\lambda} \approx 7.11 \times 10^{-3}\text{ s}^{-1}$ con desviaci\'on $\approx 9.60 \times 10^{-4}\text{ s}^{-1}$ frente a $\lambda_{\text{te\'orica}} \approx 6.93 \times 10^{-3}\text{ s}^{-1}$), mientras que con $N_0 = 100\,000$ la dispersi\'on cae dr\'asticamente ($\approx 3.09 \times 10^{-5}\text{ s}^{-1}$) y el promedio se estabiliza en torno a la curva esperada, siguiendo la reducci\'on $\sim 1/\sqrt{N}$.
+
+En las simulaciones por intervalos temporales, emplear $p_{\text{aprox}} = \lambda\Delta t$ introduce un sesgo por truncar la expansi\'on exponencial que se vuelve claro cuando $\lambda\Delta t$ crece: el error relativo pasa de valores peque\~nos a cerca del $17.20\%$ para $\Delta t = 40\text{ s}$ (muy cerca de la predicci\'on te\'orica del $17.11\%$), mientras que $p_{\text{exacta}} = 1 - e^{-\lambda\Delta t}$ mantiene el error por debajo del $0.12\%$ en todo el rango estudiado.
+
+Asimismo, el an\'alisis de cadenas padre--hijo muestra c\'omo la relaci\'on entre las constantes de decaimiento y la ramificaci\'on $b$ determina distintos reg\'imenes temporales: en $^{99}\text{Mo}/^{99\text{m}}\text{Tc}$ se observa el crecimiento y posterior decaimiento acoplado con tendencia a equilibrio transitorio ($A_2/A_1$ final de $0.9423$ frente a $0.9638$ te\'orico); en $^{90}\text{Sr}/^{90}\text{Y}$ se aproxima a un equilibrio secular ($A_2/A_1$ final de $1.0077$ frente a $1.0003$ te\'orico), aunque el m\'aximo te\'orico ($\approx 764.66\text{ h}$) queda fuera de los $600\text{ h}$ simulados; y en $^{131\text{m}}\text{Te}/^{131}\text{Te}$ el n\'ucleo hijo se acumula sin equilibrio secular por tener mayor semivida que el padre. En los tres casos, los errores RMS relativos se mantienen por debajo del $2\%$, indicando que las diferencias frente a Bateman responden principalmente a las fluctuaciones propias del muestreo Monte Carlo y a la escala temporal observada.
+
+
+\section{Conclusiones}
+
+\begin{itemize}
+    \item Se implementó un modelo computacional modular en Python que reproduce el decaimiento radiactivo mediante simulación Monte Carlo ---tanto por generación de tiempos de vida individuales como por avance en intervalos discretos--- y lo contrasta con las soluciones analíticas exponenciales y de Bateman.
+    
+    \item Las simulaciones confirman que las fluctuaciones alrededor del valor esperado obedecen a la estadística binomial y disminuyen al aumentar el tamaño de población inicial, mejorando la precisión al estimar $\lambda$ y aproximando el promedio muestral a la ley exponencial.
+    
+    \item Se comprobó que emplear $p_{\text{exacta}} = 1 - e^{-\lambda\Delta t}$ mantiene errores relativos bajos (menores al $0.12\%$) independientemente del paso temporal evaluado, mientras que la aproximación lineal $p_{\text{aprox}} = \lambda\Delta t$ genera un error sistemático creciente (cercano al $17.2\%$ para $\Delta t = 40\,\text{s}$) al crecer $\lambda\Delta t$.
+    
+    \item En las cadenas padre--hijo estudiadas ($^{99}\text{Mo}/^{99m}\text{Tc}$, $^{90}\text{Sr}/^{90}\text{Y}$ y $^{131m}\text{Te}/^{131}\text{Te}$), el modelo captura los distintos regímenes de evolución de la actividad y muestra buena concordancia con las ecuaciones de Bateman, con errores RMS relativos inferiores al $2\%$.
+    
+    \item Las gráficas y animaciones desarrolladas resultan útiles para visualizar de forma intuitiva cómo la aleatoriedad a nivel de núcleos individuales se traduce en tendencias colectivas bien definidas.
+\end{itemize}
+
+\section{Reproducibilidad y archivos del proyecto}
+
+Los archivos del proyecto, incluyendo el código fuente y los datos de configuración, se encuentran organizados según la estructura descrita en la Sección~VI. La semilla del generador aleatorio definida en \texttt{parametros.json} permite reproducir exactamente los resultados presentados.
+
+\begin{thebibliography}{9}
+\bibitem{bateman} H. Bateman, “The solution of a system of differential equations occurring in the theory of radioactive transformations,” \textit{Proc. Cambridge Philos. Soc.}, vol. 15, pp. 423--427, 1910.
+\bibitem{press} W. H. Press et al., \textit{Numerical Recipes: The Art of Scientific Computing}, 3rd ed. Cambridge Univ. Press, 2007.
+\bibitem{suescun} D. Suescún-Díaz, M. C. Ibáñez-Paredes y J. A. Chala-Casanova, “Stochastic radioactive decay,” \textit{Physica A}, vol. 626, art. 129109, 2023. doi: 10.1016/j.physa.2023.129109.
+\bibitem{marlap} U.S. Environmental Protection Agency, \textit{Multi-Agency Radiological Laboratory Analytical Protocols Manual (MARLAP)}, vol. III, cap. 19, “Measurement Uncertainty,” 2004. \url{https://www.epa.gov/sites/default/files/2015-05/documents/402-b-04-001c-19-final.pdf}.
+\bibitem{sanchez2024} S. Sánchez-Sánchez, E. Cortés-Pérez y V. I. Moreno-Oliva, “Binomial vs. Poisson statistics: From a toy model to a stochastic model for radioactive decay,” \textit{Physica A}, vol. 643, art. 129827, 2024. doi: \url{https://doi.org/10.1016/j.physa.2024.129827}.
+\bibitem{iaea} International Atomic Energy Agency, “LiveChart of Nuclides: nuclear structure and decay data,” consultado en 2026. \url{https://nucleus.iaea.org/Pages/livechart-of-nuclides-av.aspx}.
+\bibitem{chain} C. Y. Chain y L. Illanes, \textit{Radiofármacos en medicina nuclear: Fundamentos y aplicación clínica}. EDULP, 2015, figs. 3.2 y 3.5. doi: 10.35537/10915/46740.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,45 @@
+{
+ "semilla": 20262222,
+ "T12_s": 100.0,
+ "N0_lista": [
+  100,
+  1000,
+  10000,
+  100000
+ ],
+ "repeticiones": 400,
+ "tiempo_max_s": 600.0,
+ "dt_s": 1.0,
+ "dt_discretizacion_s": [
+  0.5,
+  2,
+  5,
+  10,
+  20,
+  40
+ ],
+ "cadenas": {
+  "Mo-99/Tc-99m": {
+   "T1_h": 65.94,
+   "T2_h": 6.0067,
+   "ramificacion": 0.876,
+   "N0": 200000,
+   "t_max_h": 150
+  },
+  "Sr-90/Y-90": {
+   "T1_h": 252288.0,
+   "T2_h": 64.0,
+   "ramificacion": 1.0,
+   "N0": 10000000,
+   "t_max_h": 600
+  },
+  "Te-131m/Te-131 (sin equilibrio)": {
+   "T1_h": 0.4167,
+   "T2_h": 30.0,
+   "ramificacion": 1.0,
+   "N0": 200000,
+   "t_max_h": 150
+  },
+  "_nota": "Te-131m/Te-131 es un ejemplo ilustrativo de padre de vida corta (periodos aproximados)"
+ }
+}
