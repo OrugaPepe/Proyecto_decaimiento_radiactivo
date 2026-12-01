@@ -26,11 +26,12 @@ Instrucciones de ejecución
 
 1. Descargar o clonar el repositorio
 
-git clone URL_DEL_REPOSITORIO
+git clone 
+https://github.com/OrugaPepe/Proyecto_decaimiento_radiactivo.git
 
 2. Entrar en la carpeta del proyecto
 
-cd proyectodecaimientoradioactivo
+cd Proyecto_decaimiento_radioactivo
 
 3. Instalar las bibliotecas necesarias
 
